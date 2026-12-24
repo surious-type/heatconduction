@@ -11,8 +11,8 @@
 
 using namespace std;
 
-#ifndef BLOCK
-#define BLOCK 1
+#ifndef Q
+#define Q 1
 #endif
 
 typedef struct {
@@ -133,8 +133,8 @@ inline void update(const double *U, double *U_next, int i, int j, int Nx,
 inline void update_row(const double *U, double *U_next, int j, int Nx,
                        double rx, double ry) {
   int i = 1;
-  for (; i + BLOCK <= Nx - 1; i += BLOCK) {
-    for (int k = 0; k < BLOCK; ++k)
+  for (; i + Q <= Nx - 1; i += Q) {
+    for (int k = 0; k < Q; ++k)
       update(U, U_next, i + k, j, Nx, rx, ry);
   }
   for (; i < Nx - 1; ++i)
@@ -270,7 +270,7 @@ void relax(double *&U, const Config &cfg) {
          << endl;
 
     ofstream f(cfg.filename, ios::app);
-    f << cfg.threads << ";" << BLOCK << ";" << time << ";"
+    f << cfg.threads << ";" << Q << ";" << time << ";"
       << mlups << ";" << N << ";" << Nx << ";" << Ny << '\n';
     f.close();
   }
