@@ -141,8 +141,8 @@ void relax(double *&U, Config &cfg) {
          << endl;
 
     ofstream f(cfg.filename, ios::app);
-    f << BLOCK << ";" << time << ";" << mlups << ";" << N << ";" << Nx << ";"
-      << Ny << endl;
+    f << omp_get_max_threads() << ";" << BLOCK << ";" << time << ";"
+      << mlups << ";" << N << ";" << Nx << ";" << Ny << endl;
     f.close();
   }
 

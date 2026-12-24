@@ -270,8 +270,8 @@ void relax(double *&U, const Config &cfg) {
          << endl;
 
     ofstream f(cfg.filename, ios::app);
-    f << cfg.threads << ";" << BLOCK << ";" << time << ";" << mlups << ";" << N
-      << ";" << Nx << ";" << Ny << '\n';
+    f << cfg.threads << ";" << BLOCK << ";" << time << ";"
+      << mlups << ";" << N << ";" << Nx << ";" << Ny << '\n';
     f.close();
   }
 
