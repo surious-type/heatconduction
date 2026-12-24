@@ -11,6 +11,10 @@
 
 using namespace std;
 
+#ifndef BLOCK
+#define BLOCK 1
+#endif
+
 typedef struct {
   int num_threads;
   sem_t *sem;
@@ -26,7 +30,7 @@ struct Config {
   int N = 700;     // количество шагов по времени
   double a = 1;    // коэффициент температуропроводности
   bool debug = false;
-  int loop = 1; // количество циклов раскрутки
+  string filename;
   int threads = 1;
 };
 
@@ -127,10 +131,10 @@ inline void update(const double *U, double *U_next, int i, int j, int Nx,
 
 
 inline void update_row(const double *U, double *U_next, int j, int Nx,
-                       double rx, double ry, int block) {
+                       double rx, double ry) {
   int i = 1;
-  for (; i + block <= Nx - 1; i += block) {
-    for (int k = 0; k < block; ++k)
+  for (; i + BLOCK <= Nx - 1; i += BLOCK) {
+    for (int k = 0; k < BLOCK; ++k)
       update(U, U_next, i + k, j, Nx, rx, ry);
   }
   for (; i < Nx - 1; ++i)
@@ -149,7 +153,6 @@ void *worker(void *argument) {
   int Nx = cfg->Nx;
   double hx = data->hx;
   double hy = data->hy;
-  int loop = cfg->loop;
   double rx = data->rx;
   double ry = data->ry;
   double a = cfg->a;
@@ -194,7 +197,7 @@ void *worker(void *argument) {
       }
     } else {
       for (int j = j_start; j < j_stop; ++j) {
-        update_row(U, U_next, j, Nx, rx, ry, loop);
+        update_row(U, U_next, j, Nx, rx, ry);
 
         // Граничные условия Неймана для обрабатываемой строки.
         U_next[j * Nx] = (4 * U_next[j * Nx + 1] - U_next[j * Nx + 2]) / 3;
@@ -210,7 +213,6 @@ void *worker(void *argument) {
 
 
 void relax(double *&U, const Config &cfg) {
-  int loop = cfg.loop;
   double t0 = cfg.t0;
   double t1 = cfg.t1;
   double Lx = cfg.Lx;
@@ -267,8 +269,8 @@ void relax(double *&U, const Config &cfg) {
     cout << "MLUPS: " << mlups // количество обработанных узлов сетки за секунду
          << endl;
 
-    ofstream f("bechmark_pthread_loop.csv", ios::app);
-    f << cfg.threads << ";" << loop << ";" << time << ";" << mlups << ";" << N
+    ofstream f(cfg.filename, ios::app);
+    f << cfg.threads << ";" << BLOCK << ";" << time << ";" << mlups << ";" << N
       << ";" << Nx << ";" << Ny << '\n';
     f.close();
   }
@@ -358,7 +360,7 @@ void help(char *program) {
        << "  --Nx     Количество узлов по X (100)\n"
        << "  --Ny     Количество узлов по Y (50)\n"
        << "  --debug  Включение режима отладки (0)\n"
-       << "  --loop   Количество циклов раскрутки (1)\n"
+       << "  --output Имя CSV-файла (benchmark.csv или errors.csv)\n"
        << "  --threads   Количество нитей (1)\n"
        << "  -h, --help  Показать справку\n";
 }
@@ -390,12 +392,9 @@ void parse(int argc, char *argv[], Config &cfg) {
       cfg.Ny = stoi(value);
     else if (arg == "--debug")
       cfg.debug = value == "1" ? true : false;
-    else if (arg == "--loop") {
-      int loop = stoi(value);
-      if (loop != 1 && loop != 2 && loop != 4 && loop != 8)
-        throw invalid_argument("Допустимы 1, 2, 4, 8");
-      cfg.loop = loop;
-    } else if (arg == "--threads") {
+    else if (arg == "--output")
+      cfg.filename = value;
+    else if (arg == "--threads") {
       cfg.threads = stoi(value);
       if (cfg.threads < 1) {
         throw invalid_argument("Количество нитей > 1: " + arg);

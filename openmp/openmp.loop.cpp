@@ -9,6 +9,10 @@
 
 using namespace std;
 
+#ifndef BLOCK
+#define BLOCK 1
+#endif
+
 struct Config {
   double t0 = 0;   // начало расчета в секундах
   double t1 = 10;  // конец расчета в секундах
@@ -19,7 +23,7 @@ struct Config {
   int N = 700;     // количество шагов по времени
   double a = 1;    // коэффициент температуропроводности
   bool debug = false;
-  int loop = 1; // количество циклов раскрутки
+  string filename;
 };
 
 double u_exact(double t, double x, double y, double Lx, double Ly) {
@@ -38,12 +42,11 @@ inline void update(const double *U, double *U_next, int i, int j, int Nx,
               ry * (U[k - Nx] - 2 * U[k] + U[k + Nx]);
 }
 
-
 inline void update_row(const double *U, double *U_next, int j, int Nx,
-                       double rx, double ry, int block) {
+                       double rx, double ry) {
   int i = 1;
-  for (; i + block <= Nx - 1; i += block) {
-    for (int k = 0; k < block; ++k)
+  for (; i + BLOCK <= Nx - 1; i += BLOCK) {
+    for (int k = 0; k < BLOCK; ++k)
       update(U, U_next, i + k, j, Nx, rx, ry);
   }
   for (; i < Nx - 1; ++i)
@@ -51,7 +54,6 @@ inline void update_row(const double *U, double *U_next, int j, int Nx,
 }
 
 void relax(double *&U, Config &cfg) {
-  int loop = cfg.loop;
   double t0 = cfg.t0;
   double t1 = cfg.t1;
   double Lx = cfg.Lx;
@@ -109,7 +111,7 @@ void relax(double *&U, Config &cfg) {
     } else {
 #pragma omp for schedule(static)
       for (int j = 1; j < Ny - 1; ++j) {
-        update_row(U, U_next, j, Nx, rx, ry, loop);
+        update_row(U, U_next, j, Nx, rx, ry);
 
         // Граничные условия Неймана для обрабатываемой строки.
         U_next[j * Nx] = (4 * U_next[j * Nx + 1] - U_next[j * Nx + 2]) / 3;
@@ -138,8 +140,8 @@ void relax(double *&U, Config &cfg) {
     cout << "MLUPS: " << mlups // количество обработанных узлов сетки за секунду
          << endl;
 
-    ofstream f("bechmark_omp_loop.csv", ios::app);
-    f << loop << ";" << time << ";" << mlups << ";" << N << ";" << Nx << ";"
+    ofstream f(cfg.filename, ios::app);
+    f << BLOCK << ";" << time << ";" << mlups << ";" << N << ";" << Nx << ";"
       << Ny << endl;
     f.close();
   }
@@ -228,7 +230,7 @@ void help(char *program) {
        << "  --Nx     Количество узлов по X (100)\n"
        << "  --Ny     Количество узлов по Y (50)\n"
        << "  --debug  Включение режима отладки (0)\n"
-       << "  --loop   Количество циклов раскрутки (1)\n"
+       << "  --output Имя CSV-файла (benchmark.csv или errors.csv)\n"
        << "  -h, --help  Показать справку\n";
 }
 
@@ -259,12 +261,9 @@ void parse(int argc, char *argv[], Config &cfg) {
       cfg.Ny = stoi(value);
     else if (arg == "--debug")
       cfg.debug = value == "1" ? true : false;
-    else if (arg == "--loop") {
-      int loop = stoi(value);
-      if (loop != 1 && loop != 2 && loop != 4 && loop != 8)
-        throw invalid_argument("Допустимы 1, 2, 4, 8");
-      cfg.loop = loop;
-    } else {
+    else if (arg == "--output")
+      cfg.filename = value;
+    else {
       throw invalid_argument("Неизвестный аргумент: " + arg);
     }
   }
