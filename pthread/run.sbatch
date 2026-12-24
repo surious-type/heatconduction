@@ -4,7 +4,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=36
 #SBATCH --time=01:00:00
-#SBATCH --output=heat-pthread-%j.log
+#SBATCH --output=heat-pthread.log
 
 set -e
 
