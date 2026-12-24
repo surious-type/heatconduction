@@ -16,7 +16,7 @@ for optimization in O2 O3 native unroll novec; do
 
         for block in 1 2 4 8; do
             for P in 1 2 4 8 16 18 36; do
-                OMP_NUM_THREADS="$P" ../bin/openmp_${optimization}_${block} \
+                OMP_NUM_THREADS="$P" ./bin/openmp_${optimization}_${block} \
                     --Nx "$Nx" --Ny "$Nx" --N "$N" \
                     --t0 0 --t1 0.0001 \
                     --Lx 1 --Ly 1 --a 0.1 \

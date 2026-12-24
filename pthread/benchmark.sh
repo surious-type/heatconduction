@@ -16,7 +16,7 @@ for optimization in O2 O3 native unroll novec; do
 
         for block in 1 2 4 8; do
             for P in 1 2 4 8 16 18 36; do
-                ../bin/pthread_${optimization}_${block} \
+                ./bin/pthread_${optimization}_${block} \
                     --threads "$P" \
                     --Nx "$Nx" --Ny "$Nx" --N "$N" \
                     --t0 0 --t1 0.0001 \
